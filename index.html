@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8"/>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+		<title>Connect 4 Opening Book</title>
+		<link rel="icon" href="favicon.ico">
+		<link rel="stylesheet" href="style.css"/>
+	</head>
+	<body>
+		<h1>Connect 4 Opening Book Generator</h1>
+		<div class="sides">
+			<div class="left">
+				<canvas id="board" width="420" height="360"></canvas>
+				<div class="progress">
+					<p id="prog1">0.00 %</p>
+					<p id="prog2">0.01 %</p>
+					<p id="prog3">0.10 %</p>
+					<p id="prog4">1.00 %</p>
+					<p id="prog5">10.0 %</p>
+					<p id="prog6">100 %</p>
+					<p id="prog7">Done<br>3</p>
+				</div>
+				<div id="moves" class="moves">
+					<button id="move1" title="Set this as your preferred move">1</button>
+					<button id="move2" title="Set this as your preferred move">2</button>
+					<button id="move3" title="Set this as your preferred move">3</button>
+					<button id="move4" title="Set this as your preferred move">4</button>
+					<button id="move5" title="Set this as your preferred move">5</button>
+					<button id="move6" title="Set this as your preferred move">6</button>
+					<button id="move7" title="Set this as your preferred move">7</button>
+				</div>
+				<div id="distribs" class="distribs" style="display: none">
+					<p id="distrib1" title="Move distribution for yellow">0.00 %</p>
+					<p id="distrib2" title="Move distribution for yellow">0.01 %</p>
+					<p id="distrib3" title="Move distribution for yellow">0.10 %</p>
+					<p id="distrib4" title="Move distribution for yellow">1.00 %</p>
+					<p id="distrib5" title="Move distribution for yellow">10.0 %</p>
+					<p id="distrib6" title="Move distribution for yellow">100 %</p>
+					<p id="distrib7" title="Move distribution for yellow">0.00 %</p>
+				</div>
+				<div class="buttons">
+					<button id="undo">Undo</button>
+					<button id="restart">Restart</button>
+				</div>
+			</div>
+			<div class="right">
+				<div class="top-right">
+					<p id="info" title="Red's turn">&#x1f534;</p>
+					<p id="book-size">0 nodes</p>
+				</div>
+				<textarea id="comment" placeholder="add a comment" spellcheck="false"></textarea>
+				<div class="options1">
+					<button id="leaf" title="Mark this node as a guaranteed win for red">&#x274c; Leaf</button>
+					<button id="mirror" title="Mirror board">&#x1f501; Mirror</button>
+					<button id="mirror-comment" disabled title="Move this comment to the mirrored version of the position">&#x1f500; Mirror comment</button>
+				</div>
+				<div class="options2">
+					<button id="prog-type" disabled title="Measure progress relative to all possible sequences of moves or relative to how humans play">&#x200a&#x1f3b2 Progress</button>
+					<button id="save-branch" title="Save positions reachable from this node">Save branch</button>
+					<button id="save" title="Export all nodes">Save</button>
+					<input type="file" id="load-file" style="display: none;">
+					<button id="load" title="Import nodes (your current nodes will be overwritten)">Load</button>
+				</div>
+			</div>
+			<div class="sidebar">
+				<div id="recommendation-list" class="recommendations">
+				</div>
+			</div>
+		</div>
+	</body>
+	<script src="script.js"></script>
+	<script src="data.js"></script>
+</html>
