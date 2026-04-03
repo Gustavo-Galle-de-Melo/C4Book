@@ -9,13 +9,13 @@ let humanProg = false;
 // dictionary of nodes
 // board -> node
 // node = {
-//	pos,			// an arbitrary sequence of moves that reaches this position (used for saving and loading)
+//	pos,				// an arbitrary sequence of moves that reaches this position (used for saving and loading)
 //	preferredMoves,		// user's preferred moves in this position (list of booleans)
-//	isLeaf,			// can the user play perfectly from this point forward?
-//	comment,		// the comment written by the user
-//	isCommentCannonical,	// was the comment written for the cannonical version of this position or for its mirrored version?
-//	progress,		// null -> this value has not been computed, [0;1] -> fraction of games that reach a leaf from this position, 2 -> this node has been fully explored
-//	depth			// null -> this value has not been computed or the node has not been fully explored, [0;oo) -> number of P1 moves until a leaf is reached
+//	isLeaf,				// can the user play perfectly from this point forward?
+//	comment,			// the comment written by the user
+//	isCommentCanonical,	// was the comment written for the canonical version of this position or for its mirrored version?
+//	progress,			// null -> this value has not been computed, [0;1] -> fraction of games that reach a leaf from this position, 2 -> this node has been fully explored
+//	depth				// null -> this value has not been computed or the node has not been fully explored, [0;oo) -> number of P1 moves until a leaf is reached
 // }
 let nodes = {};
 
@@ -187,7 +187,7 @@ loadFile.addEventListener("change", async () => {
 });
 
 const recommendationList = document.getElementById("recommendation-list");
-// cannonical board -> recommendation element
+// canonical board -> recommendation element
 let recommendationElements = {};
 
 // "Changes you made may not be saved." warning
@@ -274,46 +274,46 @@ function restartGame() {
 
 // sets `preferredMoves`, `isLeaf`, `comment` and `isCommentMirrored` to their correct values based on the current `board`
 function getCurrentNodeData() {
-	const isBoardCannonical = isCannonical(board);
-	const key = isBoardCannonical ? board : board.toReversed();
+	const isBoardCanonical = isCanonical(board);
+	const key = isBoardCanonical ? board : board.toReversed();
 	const node = nodes[key];
 	if (node == null) {
 		preferredMoves = noMoves();
 		isLeaf = false;
 		comment = "";
 		isCommentMirrored = false;
-	} else if (isBoardCannonical) {
+	} else if (isBoardCanonical) {
 		preferredMoves = node.preferredMoves;
 		isLeaf = node.isLeaf;
 		comment = node.comment;
-		isCommentMirrored = comment != "" && !node.isCommentCannonical;
+		isCommentMirrored = comment != "" && !node.isCommentCanonical;
 	} else {
 		preferredMoves = node.preferredMoves.toReversed();
 		isLeaf = node.isLeaf;
 		comment = node.comment;
-		isCommentMirrored = comment != "" && node.isCommentCannonical;
+		isCommentMirrored = comment != "" && node.isCommentCanonical;
 	}
 	commentBox.value = comment;
 }
 
 // save the current node data to the dictionary of nodes
 function saveNode() {
-	const isBoardCannonical = isCannonical(board);
-	const key = isBoardCannonical ? board : board.toReversed();
+	const isBoardCanonical = isCanonical(board);
+	const key = isBoardCanonical ? board : board.toReversed();
 	if (areMovesCleared(preferredMoves) && !isLeaf && comment == "") {
 		// nothing to be saved
 		delete nodes[key];
 		return;
 	}
 	const node = nodes[key];
-	if (isBoardCannonical) {
+	if (isBoardCanonical) {
 		if (node == null) {
 			nodes[key] = {
 				pos: pos,
 				preferredMoves: preferredMoves,
 				isLeaf: isLeaf,
 				comment: comment,
-				isCommentCannonical: comment == "" || !isCommentMirrored,
+				isCommentCanonical: comment == "" || !isCommentMirrored,
 				progress: null,
 				depth: null
 			};
@@ -321,7 +321,7 @@ function saveNode() {
 			node.preferredMoves = preferredMoves;
 			node.isLeaf = isLeaf;
 			node.comment = comment;
-			node.isCommentCannonical = comment == "" || !isCommentMirrored;
+			node.isCommentCanonical = comment == "" || !isCommentMirrored;
 		}
 	} else {
 		if (node == null) {
@@ -330,7 +330,7 @@ function saveNode() {
 				preferredMoves: preferredMoves.toReversed(),
 				isLeaf: isLeaf,
 				comment: comment,
-				isCommentCannonical: comment == "" || isCommentMirrored,
+				isCommentCanonical: comment == "" || isCommentMirrored,
 				progress: null,
 				depth: null
 			};
@@ -338,7 +338,7 @@ function saveNode() {
 			node.preferredMoves = preferredMoves.toReversed();
 			node.isLeaf = isLeaf;
 			node.comment = comment;
-			node.isCommentCannonical = comment == "" || isCommentMirrored;
+			node.isCommentCanonical = comment == "" || isCommentMirrored;
 		}
 	}
 }
@@ -363,7 +363,7 @@ function isSymmetric(board) {
 
 // tests if a board comes before its mirrored version in lexicographic order
 // returns true in symmetrical positions
-function isCannonical(board) {
+function isCanonical(board) {
 	for (let x = 0; x < 3; x++) {
 		for (let y = 0; y < 6; y++) {
 			if (board[x][y] < board[6 - x][y]) {
@@ -377,8 +377,8 @@ function isCannonical(board) {
 	return true;
 }
 
-function getCannonicalVersion(board) {
-	return isCannonical(board) ? board : board.toReversed();
+function getCanonicalVersion(board) {
+	return isCanonical(board) ? board : board.toReversed();
 }
 
 // updates everything on screen that is specific to the current node
@@ -497,7 +497,7 @@ function updateRecommendations() {
 	Object.keys(recommendationElements).forEach(key => {
 		recommendationElements[key].style.background = "#2020c0";
 	});
-	const thisRecommendation = recommendationElements[getCannonicalVersion(board)];
+	const thisRecommendation = recommendationElements[getCanonicalVersion(board)];
 	if (thisRecommendation != null) {
 		thisRecommendation.style.background = "royalBlue";
 	}
@@ -540,7 +540,7 @@ function recomputeProgress() {
 			updateAllNodeInfo();
 		};
 		recommendationList.appendChild(p);
-		recommendationElements[getCannonicalVersion(getBoard(recommendation.pos))] = p;
+		recommendationElements[getCanonicalVersion(getBoard(recommendation.pos))] = p;
 	});
 
 	if (recommendations.length == 1) {
@@ -556,8 +556,8 @@ function recomputeProgress() {
 // <depth> is null if the position is not solved (i.e. <progress> != 2) and it's the number of red
 // moves until a leaf node if the position is solved
 function getProgress(board, player) {
-	const cannonicalBoard = getCannonicalVersion(board);
-	const node = nodes[cannonicalBoard];
+	const canonicalBoard = getCanonicalVersion(board);
+	const node = nodes[canonicalBoard];
 	if (node != null) {
 		if (node.progress == null) {
 			if (node.isLeaf) {
@@ -569,7 +569,7 @@ function getProgress(board, player) {
 				};
 			}
 			if (player == 1) {
-				const preferredMoves = isCannonical(board) ? node.preferredMoves : node.preferredMoves.toReversed();
+				const preferredMoves = isCanonical(board) ? node.preferredMoves : node.preferredMoves.toReversed();
 				const totalMoves = preferredMoves.filter(m => m).length;
 				node.progress = 0;
 				node.depth = -1;
@@ -667,10 +667,10 @@ function recommendPositions() {
 	const recommendations = [];
 	let positions = {};
 	positions[emptyBoard()] = {
-		pos: "",		// most common sequence of moves that reaches this position
-		board: emptyBoard(),	// cannonical board of this position
-		probability: 1,		// probability of this position being reached
-		mostCommon: 1		// probability of this sequence of move being made (just <pos> and its mirror without any other transpositions)
+		pos: "",				// most common sequence of moves that reaches this position
+		board: emptyBoard(),	// canonical board of this position
+		probability: 1,			// probability of this position being reached
+		mostCommon: 1			// probability of this sequence of move being made (just <pos> and its mirror without any other transpositions)
 	};
 	for (let depth = 1; depth <= 42; depth += 2) {
 		const nextPositions = {};
@@ -718,7 +718,7 @@ function recommendPositions() {
 							let newPos = `${position.pos}${move+1}${x+1}`;
 							let newBoard = cloneBoard(board);
 							const moveProb = position.probability * freqs[x] / totalMoves;
-							if (!isCannonical(newBoard)) {
+							if (!isCanonical(newBoard)) {
 								newBoard = newBoard.toReversed();
 								newPos = mirrorPos(newPos);
 							}
@@ -769,13 +769,13 @@ function shouldMirrorPos(pos) {
 			const moveMade = pos[depth];
 			return !node.preferredMoves[moveMade - 1];
 		} else {
-			const isBoardCannonical = isCannonical(board);
-			const cannonicalBoard = isBoardCannonical ? board : board.toReversed();
-			const node = nodes[cannonicalBoard];
+			const isBoardCanonical = isCanonical(board);
+			const canonicalBoard = isBoardCanonical ? board : board.toReversed();
+			const node = nodes[canonicalBoard];
 			if (node == null || node.comment == "") {
 				continue;
 			}
-			return isBoardCannonical != node.isCommentCannonical;
+			return isBoardCanonical != node.isCommentCanonical;
 		}
 	}
 	return false;
@@ -813,7 +813,7 @@ async function loadHumanMoves() {
 		const pos = values[0];
 		const freq = values.slice(1);
 		const board = getBoard(pos);
-		if (isCannonical(board)) {
+		if (isCanonical(board)) {
 			humanMoves[board] = freq;
 		} else {
 			humanMoves[board.toReversed()] = freq.toReversed();
@@ -825,13 +825,13 @@ async function loadHumanMoves() {
 
 // returns a list of frequencies of the moves made in this position
 function getMoveDistribution(board) {
-	const isBoardCannonical = isCannonical(board);
-	const key = isBoardCannonical ? board : board.toReversed();
+	const isBoardCanonical = isCanonical(board);
+	const key = isBoardCanonical ? board : board.toReversed();
 	let freqs = humanMoves[key] ?? [0, 0, 0, 0, 0, 0, 0];
 	if (!humanProg) {
 		freqs = [0, 0, 0, 0, 0, 0, 0];
 	}
-	if (!isBoardCannonical) {
+	if (!isBoardCanonical) {
 		freqs = freqs.toReversed();
 	}
 	// add 1 to all legal moves to account for lack of data
@@ -842,8 +842,8 @@ function getMoveDistribution(board) {
 
 // find all nodes that belong to the branch starting in this position
 function getBranchNodes(branch, player, board) {
-	const cannonicalBoard = getCannonicalVersion(board);
-	const node = nodes[cannonicalBoard];
+	const canonicalBoard = getCanonicalVersion(board);
+	const node = nodes[canonicalBoard];
 	if (node != null && branch.has(node)) {
 		return;
 	}
@@ -860,10 +860,10 @@ function getBranchNodes(branch, player, board) {
 					continue;
 				}
 				for (let y = 0; y < 6; y++) {
-					if (cannonicalBoard[x][y] == 0) {
-						cannonicalBoard[x][y] = player;
-						getBranchNodes(branch, 3 - player, cannonicalBoard);
-						cannonicalBoard[x][y] = 0;
+					if (canonicalBoard[x][y] == 0) {
+						canonicalBoard[x][y] = player;
+						getBranchNodes(branch, 3 - player, canonicalBoard);
+						canonicalBoard[x][y] = 0;
 						break;
 					}
 				}
@@ -939,13 +939,13 @@ function extractNodes(text) {
 					return null;
 				}
 			}
-			if (isCannonical(board)) {
+			if (isCanonical(board)) {
 				nodes[board] = {
 					pos: pos,
 					preferredMoves: preferredMoves,
 					isLeaf: isLeaf,
 					comment: comment,
-					isCommentCannonical: true,
+					isCommentCanonical: true,
 					progress: null,
 					depth: null
 				};
@@ -955,7 +955,7 @@ function extractNodes(text) {
 					preferredMoves: preferredMoves.toReversed(),
 					isLeaf: isLeaf,
 					comment: comment,
-					isCommentCannonical: false,
+					isCommentCanonical: false,
 					progress: null,
 					depth: null
 				};
@@ -972,7 +972,7 @@ function extractNodes(text) {
 // takes a list of nodes, writes the nodes into a file and downloads it
 function download(nodes) {
 	const file = nodes.map(node => {
-		if (node.isCommentCannonical) {
+		if (node.isCommentCanonical) {
 			const movesStr = areMovesCleared(node.preferredMoves) ? "0" : [1, 2, 3, 4, 5, 6, 7].filter(m => node.preferredMoves[m - 1]).join("");
 			return `${node.pos}\t${movesStr}\t${node.isLeaf}\t${JSON.stringify(node.comment)}`;
 		} else {
