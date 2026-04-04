@@ -79,7 +79,7 @@ textarea {
 	scrollbar-color: lightGrey transparent;
 }
 
-.options1, .options2 {
+.options1, .options2, .options3 {
 	display: flex;
 }
 

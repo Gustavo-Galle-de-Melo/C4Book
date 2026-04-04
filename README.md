@@ -73,3 +73,9 @@ The `Save` button allows you to export all your nodes to a file on your computer
 You can combine books by copying the contents of a save file to the end of another save file, the new file will contain the union of both books. If a position appears multiple times in the new file only the last version of that node will be used.
 
 Like with anything else, make sure to save often.
+
+## Puzzles
+
+The `Create puzzles` button creates a file with puzzles generated from your book. Paste the contents of this file in [this opening trainer](https://c4.ml.family/train.html) to solve these puzzles.
+
+These puzzles don't include leaf positions or positions where player 1 selected multiple preferred moves.

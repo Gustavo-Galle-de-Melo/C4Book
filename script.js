@@ -134,8 +134,7 @@ mirrorCommentButton.onclick = () => {
 const progTypeButton = document.getElementById("prog-type");
 progTypeButton.onclick = () => {
 	humanProg = !humanProg;
-	// these emojis have different sizes so that "hair space" is used to make things line up
-	const progressEmoji = humanProg ? "\u200a" + String.fromCodePoint(0x1f464) : String.fromCodePoint(0x1f3b2);
+	const progressEmoji = humanProg ? String.fromCodePoint(0x1f464) : String.fromCodePoint(0x1f3b2);
 	progTypeButton.textContent = `${progressEmoji} Progress`;
 	saveNode();
 	recomputeProgress();
@@ -149,14 +148,14 @@ document.getElementById("save-branch").onclick = () => {
 	const branch = new Set();
 	getBranchNodes(branch, player, board);
 	const nodeList = Array.from(branch);
-	download(nodeList);
+	download(`branch_${pos}.txt`, createFile(nodeList));
 }
 
 // saves all positions
 document.getElementById("save").onclick = () => {
 	saveNode();
 	const nodeList = Object.keys(nodes).map(key => nodes[key]);
-	download(nodeList);
+	download("book.txt", createFile(nodeList));
 }
 
 // if a position appears multiple times in the file only the last version is used
@@ -185,6 +184,20 @@ loadFile.addEventListener("change", async () => {
 	getCurrentNodeData();
 	updateAllNodeInfo();
 });
+
+// saves the nodes as puzzles and redirects the user to the opening trainer
+document.getElementById("puzzles").onclick = () => {
+	saveNode();
+	const puzzles = createPuzzles();
+	const file = puzzles.map(puzzle => {
+		return `1,[${puzzle.pos}],${puzzle.solution},${puzzle.pos},${puzzle.mirrorable ? "m" : ""}`;
+	}).join("\n");
+	download("puzzles.txt", file);
+	window.open("https://c4.ml.family/train.html", "_blank");
+	// if the alert came before the redirection, then the user could take too long to click "ok",
+	// this would make redirection not work and the user would get a "pop-up blocked" message
+	alert("Copy the contents of the puzzle file to c4.ml.family/train.html");
+}
 
 const recommendationList = document.getElementById("recommendation-list");
 // canonical board -> recommendation element
@@ -596,7 +609,7 @@ function getProgress(board, player) {
 					}
 				}
 				if (areMovesCleared(preferredMoves)) {
-					node.progress = 0;;
+					node.progress = 0;
 					node.depth = null
 				} else {
 					node.progress = node.depth == null ? node.progress / totalMoves : 2;
@@ -670,7 +683,7 @@ function recommendPositions() {
 		pos: "",				// most common sequence of moves that reaches this position
 		board: emptyBoard(),	// canonical board of this position
 		probability: 1,			// probability of this position being reached
-		mostCommon: 1			// probability of this sequence of move being made (just <pos> and its mirror without any other transpositions)
+		mostCommon: 1			// probability of this sequence of moves being made (just <pos> and its mirror without any other transpositions)
 	};
 	for (let depth = 1; depth <= 42; depth += 2) {
 		const nextPositions = {};
@@ -883,6 +896,179 @@ function getBranchNodes(branch, player, board) {
 	}
 }
 
+// creates puzzles for all nodes connected to the initial position
+// leaf position or positions with multiple player 1 moves are ignored
+// player 2 moves that lead to a leaf node are ignored
+// if only one player 2 move remains, that move is considered forced and its continuation is included in the same puzzle
+function createPuzzles() {
+	const puzzles = [];
+	const alreadyDone = {};
+	let positions = {};
+	positions[emptyBoard()] = {
+		pos: "",					// most common sequence of moves that reaches this position
+		board: emptyBoard(),		// canonical board of this position
+		isReachable: true,			// can the     canonical version of this position be reached?
+		isMirrorReachable: false,	// can the non canonical version of this position be reached?
+		probability: 1,				// probability of this position being reached
+		mostCommon: 1				// probability of this sequence of moves being made (just <pos> and its mirror without any other transpositions)
+	};
+	for (let depth = 1; depth <= 42; depth += 2) {
+		const nextPositions = {};
+		Object.keys(positions).forEach(key => {
+			const position = positions[key];
+			const node = nodes[position.board];
+			if (node == null || node.isLeaf) {
+				return;
+			}
+			if (isSymmetric(position.board)) {
+				position.isReachable = true;
+				position.isMirrorReachable = false;
+			}
+			const totalMoves = node.preferredMoves.filter(m => m).length;
+			if (totalMoves == 1 && !alreadyDone[position.board]) {
+				puzzles.push(createPuzzle(alreadyDone, position));
+			}
+			if (totalMoves == 0) {
+				return;
+			}
+			for (let move = 0; move < 7; move++) {
+				if (!node.preferredMoves[move]) {
+					continue;
+				}
+				const board = cloneBoard(position.board);
+				for (let y = 0; y < 6; y++) {
+					if (board[move][y] == 0) {
+						board[move][y] = 1;
+						break;
+					}
+				}
+				const p2Node = nodes[board] ?? nodes[board.toReversed()];
+				if (p2Node != null && p2Node.isLeaf) {
+					break;
+				}
+				const freqs = getMoveDistribution(board);
+				for (let x = 0; x < 7; x++) {
+					for (let y = 0; y < 6; y++) {
+						if (board[x][y] == 0) {
+							board[x][y] = 2;
+							let newPos = `${position.pos}${move+1}${x+1}`;
+							let newBoard = cloneBoard(board);
+							const moveProb = position.probability * freqs[x] / totalMoves;
+							const wasCanonical = isCanonical(newBoard);
+							if (!wasCanonical) {
+								newBoard = newBoard.toReversed();
+								newPos = mirrorPos(newPos);
+							}
+							let nextPosition = nextPositions[newBoard];
+							if (nextPosition == null) {
+								nextPosition = {
+									pos: newPos,
+									board: newBoard,
+									isReachable: false,
+									isMirrorReachable: false,
+									probability: moveProb,
+									mostCommon: moveProb
+								};
+								nextPositions[newBoard] = nextPosition;
+							} else {
+								nextPosition.probability += moveProb;
+								if (moveProb > nextPosition.mostCommon) {
+									nextPosition.pos = newPos;
+									nextPosition.mostCommon = moveProb;
+								}
+							}
+							if (wasCanonical) {
+								nextPosition.isReachable ||= position.isReachable;
+								nextPosition.isMirrorReachable ||= position.isMirrorReachable;
+							} else {
+								nextPosition.isReachable ||= position.isMirrorReachable;
+								nextPosition.isMirrorReachable ||= position.isReachable;
+							}
+							board[x][y] = 0;
+							break;
+						}
+					}
+				}
+			}
+		});
+		positions = nextPositions;
+	}
+	return puzzles;
+}
+
+// finds a sequence of forced moves from this position and creates the puzzle
+function createPuzzle(alreadyDone, position) {
+	let board = cloneBoard(position.board);
+	let solution = "";
+	while (true) {
+		alreadyDone[getCanonicalVersion(board)] = true;
+
+		// add player 1's move to the solution
+		const isCanonicalBoard = isCanonical(board);
+		const canonicalBoard = isCanonicalBoard ? board : board.toReversed();
+		const node = nodes[canonicalBoard];
+		const moves = isCanonicalBoard ? node.preferredMoves : node.preferredMoves.toReversed();
+		const move = [1, 2, 3, 4, 5, 6, 7].filter(m => moves[m - 1])[0];
+		solution += move;
+		for (let y = 0; y < 6; y++) {
+			if (board[move - 1][y] == 0) {
+				board[move - 1][y] = 1;
+				break;
+			}
+		}
+		
+		// add player 2's move to the solution if it's forced
+		const node2 = nodes[getCanonicalVersion(board)];
+		if (node2 != null && node2.isLeaf) {
+			break;
+		}
+		let nonLosingMoves = 0;
+		let forcedMove = null;
+		for (let x = 0; x < 7; x++) {
+			for (let y = 0; y < 6; y++) {
+				if (board[x][y] == 0) {
+					board[x][y] = 2;
+					const node1 = nodes[getCanonicalVersion(board)];
+					if (!(node1 != null && node1.isLeaf)) {
+						nonLosingMoves++;
+						forcedMove = nonLosingMoves == 1 ? x + 1 : null;
+					}
+					board[x][y] = 0;
+					break;
+				}
+			}
+		}
+		if (forcedMove == null) {
+			break;
+		}
+		for (let y = 0; y < 6; y++) {
+			if (board[forcedMove - 1][y] == 0) {
+				board[forcedMove - 1][y] = 2;
+				break;
+			}
+		}
+		const newNode = nodes[getCanonicalVersion(board)];
+		if (newNode == null || newNode.preferredMoves.filter(m => m).length != 1) {
+			break;
+		}
+		solution += forcedMove;
+	}
+
+	if (position.isReachable) {
+		return {
+			pos: position.pos,
+			solution: solution,
+			mirrorable: position.isMirrorReachable,
+		};
+	} else {
+		return {
+			pos: mirrorPos(position.pos),
+			solution: mirrorPos(solution),
+			mirrorable: false,
+		}
+	}
+}
+
 function cloneBoard(board) {
 	const clone = emptyBoard();
 	for (let x = 0; x < 7; x++) {
@@ -969,8 +1155,8 @@ function extractNodes(text) {
 	return nodes;
 }
 
-// takes a list of nodes, writes the nodes into a file and downloads it
-function download(nodes) {
+// takes a list of nodes and writes them to a file
+function createFile(nodes) {
 	const file = nodes.map(node => {
 		if (node.isCommentCanonical) {
 			const movesStr = areMovesCleared(node.preferredMoves) ? "0" : [1, 2, 3, 4, 5, 6, 7].filter(m => node.preferredMoves[m - 1]).join("");
@@ -980,11 +1166,16 @@ function download(nodes) {
 			return `${mirrorPos(node.pos)}\t${movesStr}\t${node.isLeaf}\t${JSON.stringify(node.comment)}`;
 		}
 	}).join("\n");
+	return file;
+}
+
+// downloads a file
+function download(name, file) {
 	const blob = new Blob([file], {type: "text/plain"});
 	const url = URL.createObjectURL(blob);
 	const a = document.createElement("a");
 	a.href = url;
-	a.download = "book.txt";
+	a.download = name;
 	a.click();
 	URL.revokeObjectURL(url);
 }
