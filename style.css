@@ -40,12 +40,15 @@ h1 {
 
 button {
 	font-size: 1.5vw;
-	color: black;
 	background-color: lightSlateGrey;
 	border-color: lightGrey;
 	height: 5vh;
 	cursor: pointer;
 	margin: 0.6vw;
+}
+
+button:enabled {
+	color: black;
 }
 
 canvas {

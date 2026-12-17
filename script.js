@@ -75,7 +75,8 @@ moveButtons.forEach((moveButton, k) => {
 	};
 });
 
-document.getElementById("undo").onclick = undo;
+const undoButton = document.getElementById("undo");
+undoButton.onclick = undo;
 
 document.getElementById("restart").onclick = restartGame;
 
@@ -90,7 +91,7 @@ commentBox.addEventListener("input", event => {
 	}
 	saveNode();
 	updateInfo();
-	updateMirrorCommentButton();
+	updateButtons();
 	updateBookSize();
 });
 
@@ -399,7 +400,7 @@ function updateAllNodeInfo() {
 	drawBoard();
 	updateInfo();
 	updateLeaf();
-	updateMirrorCommentButton();
+	updateButtons();
 	updateMoveAndDistrib();
 	updateProgress();
 	updateRecommendations();
@@ -425,8 +426,10 @@ function updateInfo() {
 	}
 }
 
-// disables/enables the "mirror comment" button depending on whether the comment can be mirrored
-function updateMirrorCommentButton() {
+// disables/enables the buttons
+function updateButtons() {
+	undoButton.disabled = pos.length == 0;
+	mirrorButton.disabled = isSymmetric(board);
 	mirrorCommentButton.disabled = isSymmetric(board) || comment.length == 0;
 }
 
